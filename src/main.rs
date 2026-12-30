@@ -129,7 +129,12 @@ struct Args {
     /// Invert roll sign (use if tilt is reversed in-game).
     #[arg(long, default_value_t = false)]
     invert_roll: bool,
-
+    
+    /// Yaw drift rate in degrees per second (measured at rest, e.g. -0.15
+    /// when yaw counts down). Subtracted over time since the last recenter.
+    #[arg(long, default_value_t = 0.0, allow_hyphen_values = true, value_name = "DEG_PER_SEC")]
+    yaw_drift: f64,
+    
     /// Run without the GUI/tray (blocking CLI, Ctrl+C to exit). Use under
     /// WinRM/SSH or service contexts where no desktop session exists — a window
     /// and tray icon can't be created there. Behaves exactly like the pre-GUI
@@ -383,7 +388,8 @@ fn run_session_inner(
     // becomes the zero/neutral pose. Populated on the first sample, and
     // re-stashed whenever the GUI requests a recenter.
     let mut recenter: Option<[f32; 3]> = None;
-
+    let mut recenter_at = std::time::Instant::now();
+    
     // Monotonic sample counter, used to throttle debug output (every Nth sample).
     let sample_n = AtomicU64::new(0);
 
@@ -413,6 +419,7 @@ fn run_session_inner(
             // Initialise recenter on first sample (or after a recenter request).
             if recenter.is_none() {
                 recenter = Some(euler);
+                recenter_at = std::time::Instant::now();
             }
             let off = recenter.unwrap();
 
@@ -444,6 +451,14 @@ fn run_session_inner(
                 roll = -roll;
             }
 
+            let elapsed_s = recenter_at.elapsed().as_secs_f64();
+            let yaw_corrected =
+                ((yaw as f64 - args.yaw_drift * elapsed_s) + 180.0).rem_euclid(360.0) - 180.0;
+            yaw = yaw_corrected as f32;
+
+            // Opentrack Axis order: [TX, TY, TZ, Yaw, Pitch, Roll]. 3DOF → zeros.
+            let pose: [f64; 6] = [0.0, 0.0, 0.0, yaw_corrected, pitch as f64, roll as f64];
+            
             // Opentrack Axis order: [TX, TY, TZ, Yaw, Pitch, Roll]. 3DOF → zeros.
             let pose: [f64; 6] = [0.0, 0.0, 0.0, yaw as f64, pitch as f64, roll as f64];
             send_pose(socket, dest, &pose);
