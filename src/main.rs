@@ -140,6 +140,11 @@ struct Args {
     )]
     yaw_drift: f64,
 
+    /// Measure yaw drift over N seconds at start and after tray Recenter
+    /// (keep glasses still during measurement; 0 disables).
+    #[arg(long, default_value_t = 0.0, value_name = "SECONDS")]
+    auto_yaw_drift: f64,
+
     /// Run without the GUI/tray (blocking CLI, Ctrl+C to exit). Use under
     /// WinRM/SSH or service contexts where no desktop session exists — a window
     /// and tray icon can't be created there. Behaves exactly like the pre-GUI
@@ -394,6 +399,8 @@ fn run_session_inner(
     // re-stashed whenever the GUI requests a recenter.
     let mut recenter: Option<[f32; 3]> = None;
     let mut recenter_at = std::time::Instant::now();
+    let mut active_yaw_drift = args.yaw_drift;
+    let mut measuring_yaw = args.auto_yaw_drift > 0.0;
 
     // Monotonic sample counter, used to throttle debug output (every Nth sample).
     let sample_n = AtomicU64::new(0);
@@ -425,6 +432,14 @@ fn run_session_inner(
             if recenter.is_none() {
                 recenter = Some(euler);
                 recenter_at = std::time::Instant::now();
+                measuring_yaw = args.auto_yaw_drift > 0.0;
+                if measuring_yaw {
+                    active_yaw_drift = 0.0;
+                    verbose!(
+                        "auto-yaw-drift: keep glasses still for {:.1}s…",
+                        args.auto_yaw_drift
+                    );
+                }
             }
             let off = recenter.unwrap();
 
@@ -456,10 +471,22 @@ fn run_session_inner(
                 roll = -roll;
             }
 
-            let elapsed_s = recenter_at.elapsed().as_secs_f64();
-            let yaw_corrected =
-                ((yaw as f64 - args.yaw_drift * elapsed_s) + 180.0).rem_euclid(360.0) - 180.0;
-            yaw = yaw_corrected as f32;
+            let span = recenter_at.elapsed().as_secs_f64();
+            if measuring_yaw && span >= args.auto_yaw_drift {
+                let delta = ((yaw as f64) + 180.0).rem_euclid(360.0) - 180.0;
+                active_yaw_drift = delta / span;
+                recenter = Some(euler);
+                recenter_at = std::time::Instant::now();
+                measuring_yaw = false;
+                verbose!(
+                    "auto-yaw-drift: measured {:+.4} deg/s",
+                    active_yaw_drift
+                );
+            }
+            let corr = ((yaw as f64 - active_yaw_drift * recenter_at.elapsed().as_secs_f64()) + 180.0)
+                .rem_euclid(360.0)
+                - 180.0;
+            yaw = corr as f32;
 
             // Opentrack Axis order: [TX, TY, TZ, Yaw, Pitch, Roll]. 3DOF → zeros.
             let pose: [f64; 6] = [0.0, 0.0, 0.0, yaw as f64, pitch as f64, roll as f64];
