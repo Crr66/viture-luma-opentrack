@@ -132,7 +132,12 @@ struct Args {
     
     /// Yaw drift rate in degrees per second (measured at rest, e.g. -0.15
     /// when yaw counts down). Subtracted over time since the last recenter.
-    #[arg(long, default_value_t = 0.0, allow_hyphen_values = true, value_name = "DEG_PER_SEC")]
+    #[arg(
+        long,
+        default_value_t = 0.0,
+        allow_hyphen_values = true,
+        value_name = "DEG_PER_SEC"
+    )]
     yaw_drift: f64,
     
     /// Run without the GUI/tray (blocking CLI, Ctrl+C to exit). Use under
