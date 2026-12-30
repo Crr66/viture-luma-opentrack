@@ -135,6 +135,7 @@ Common options (`--help` for the full list):
 | `--invert-yaw` / `--invert-pitch` / `--invert-roll` | off | Flip an axis if reversed in-game |
 | `--show-pose` | off | Print live pose to the console (~10 Hz, single refreshing line) so you can see head tracking working without a second UDP-listener window. Independent of `--log`. |
 | `--yaw-drift <DEG_PER_SEC>` | `0.0` | Subtract constant yaw drift in deg/s (positive if `yaw` climbs at rest, negative if it drops) |
+| `--auto-yaw-drift <SECONDS>` | `0.0` | Measure and compensate yaw drift over N seconds at start and after tray Recenter (keep glasses still; `0` disables) |
 
 ### Log levels
 
