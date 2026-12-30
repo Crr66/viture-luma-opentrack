@@ -478,6 +478,7 @@ fn run_session_inner(
                 recenter = Some(euler);
                 recenter_at = std::time::Instant::now();
                 measuring_yaw = false;
+                yaw = 0.0;
                 verbose!("auto-yaw-drift: measured {:+.4} deg/s", active_yaw_drift);
             }
             let corr = ((yaw as f64 - active_yaw_drift * recenter_at.elapsed().as_secs_f64())
