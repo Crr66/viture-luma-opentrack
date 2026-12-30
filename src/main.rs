@@ -460,9 +460,6 @@ fn run_session_inner(
             let yaw_corrected =
                 ((yaw as f64 - args.yaw_drift * elapsed_s) + 180.0).rem_euclid(360.0) - 180.0;
             yaw = yaw_corrected as f32;
-
-            // Opentrack Axis order: [TX, TY, TZ, Yaw, Pitch, Roll]. 3DOF → zeros.
-            let pose: [f64; 6] = [0.0, 0.0, 0.0, yaw_corrected, pitch as f64, roll as f64];
             
             // Opentrack Axis order: [TX, TY, TZ, Yaw, Pitch, Roll]. 3DOF → zeros.
             let pose: [f64; 6] = [0.0, 0.0, 0.0, yaw as f64, pitch as f64, roll as f64];
