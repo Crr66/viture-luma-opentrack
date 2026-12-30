@@ -52,3 +52,9 @@ jobs:
 
       - name: Verify --help works (smoke test the binary)
         run: cargo run --release -- --help
+
+      - name: Upload executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: viture-pro-opentrack
+          path: target/release/viture-pro-opentrack.exe
