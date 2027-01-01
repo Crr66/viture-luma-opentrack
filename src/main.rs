@@ -488,8 +488,10 @@ fn run_session_inner(
                 thread_local! {
                     static PREV_V: std::cell::Cell<f64> = const { std::cell::Cell::new(0.0) };
                 }
-                let spike = (jerk - PREV_V.replace(jerk)).abs();
-                if spike > 45.0 && now.duration_since(tap_cooldown).as_secs_f64() > 1.5 {
+                let prev = PREV_V.replace(jerk);
+                let spike = (jerk - prev).abs();
+                let cooled = now.duration_since(tap_cooldown).as_secs_f64() > 1.5;
+                if prev < 15.0 && spike > 50.0 && cooled {
                     match knock_at.map(|t| now.duration_since(t).as_secs_f64()) {
                         Some(s) if s < 0.20 => {}
                         Some(s) if s <= 0.50 => {
@@ -504,7 +506,7 @@ fn run_session_inner(
                         }
                         _ => {
                             knock_at = Some(now);
-                            eprintln!("[tap] 1. Tipp spike={spike:.1} (jerk={jerk:.1})");
+                            eprintln!("[tap] 1. Tipp spike={spike:.1} (prev={prev:.1})");
                         }
                     }
                 }
