@@ -473,6 +473,16 @@ fn run_session_inner(
                 let wy = (((raw_y - old_rpy[0]) + 180.0).rem_euclid(360.0) - 180.0) / dt;
                 let wp = (raw_p - old_rpy[1]) / dt;
                 let wr = (raw_r - old_rpy[2]) / dt;
+
+                if settle_at.is_some() {
+                        verbose!(
+                        "[calm] wp={:.2} wr={:.2} wy={:.2} calm={calm_s:.2}s",
+                        wp.abs(),
+                        wr.abs(),
+                        wy.abs()
+                    );
+                }
+
                 let jerk = wp.abs().max(wr.abs());
                 thread_local! {
                     static PREV_V: std::cell::Cell<f64> = const { std::cell::Cell::new(0.0) };
