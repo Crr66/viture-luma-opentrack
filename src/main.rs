@@ -475,7 +475,7 @@ fn run_session_inner(
                 let wr = (raw_r - old_rpy[2]) / dt;
 
                 if settle_at.is_some() {
-                        verbose!(
+                    verbose!(
                         "[calm] wp={:.2} wr={:.2} wy={:.2} calm={calm_s:.2}s",
                         wp.abs(),
                         wr.abs(),
