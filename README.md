@@ -1,7 +1,12 @@
-# viture-pro-opentrack
+# viture-pro-opentrack (Luma XR fork)
 
-Feeds **3DOF head orientation** (yaw / pitch / roll) from **Viture Pro XR** glasses into
-[Opentrack](https://github.com/opentrack/opentrack) over UDP, on Windows.
+Fork of `viture-pro-opentrack` (originally built for **Viture Pro XR**), adapted for and tested with **VITURE Luma XR** glasses to feed **3DOF head orientation** (yaw / pitch / roll) into [Opentrack](https://github.com/opentrack/opentrack over UDP, on Windows.
+
+Changes compared to upstream:
+- Streams IMU pose at `IMU_FREQUENCY_MEDIUM` (`120 Hz`) instead of `500 Hz`.
+- Continuous zero-velocity auto-bias tracking compensates yaw drift while at rest.
+- Double-tap recenter gesture on the glasses (applied once motion settles).
+- Yaw and roll are inverted by default to match the Luma XR orientation.
 
 A standalone Rust binary that drives the official Viture SDK (`glasses.dll`) and sends a
 6-double pose datagram to Opentrack's built-in **"UDP over network"** tracker. Not an
@@ -38,9 +43,9 @@ that match the official Viture demo (`main.cpp`):
 
 | Channel | NWU (SDK) | Mapping | Opentrack out |
 |---------|-----------|---------|---------------|
-| yaw     | + = turn left | identity | + = left |
-| pitch   | + = look **down** | **negate** | + = up |
-| roll    | + = tilt right | identity | + = right |
+| yaw     | + = turn left | **negate** | + = left |
+| pitch   | + = look down | **negate** | + = up |
+| roll    | + = tilt right | **negate** | + = right |
 
 If a channel still comes out reversed in a particular game, override it with the matching
 `--invert-*` flag — no rebuild needed.
@@ -134,8 +139,7 @@ Common options (`--help` for the full list):
 | `--device <INDEX>` | `0` | Pick among multiple attached Viture devices (0-based) |
 | `--invert-yaw` / `--invert-pitch` / `--invert-roll` | off | Flip an axis if reversed in-game |
 | `--show-pose` | off | Print live pose to the console (~10 Hz, single refreshing line) so you can see head tracking working without a second UDP-listener window. Independent of `--log`. |
-| `--yaw-drift <DEG_PER_SEC>` | `0.0` | Subtract constant yaw drift in deg/s (positive if `yaw` climbs at rest, negative if it drops) |
-| `--auto-yaw-drift <SECONDS>` | `0.0` | Measure and compensate yaw drift over N seconds at start and after tray Recenter (keep glasses still; `0` disables) |
+| `--double-tap-max <SEC>` | `0.50` | Max gap (s) between the two taps |
 
 ### Log levels
 
