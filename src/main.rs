@@ -488,15 +488,15 @@ fn run_session_inner(
                             settle_at = Some(now + wait);
                             knock_at = None;
                             tap_cooldown = now;
-                            verbose!("[tap] recenter ({span:.3}s) spike={spike:.1}");
+                            verbose!("[tap] recenter detected ({span:.3}s) spike={spike:.1}");
                         }
                         Some(s) if s <= 1.0 => {
                             knock_at = Some(now);
-                            verbose!("[tap] zu spaet ({s:.3}s), spike={spike:.1}");
+                            verbose!("[tap] too late ({s:.3}s), spike={spike:.1}");
                         }
                         _ => {
                             knock_at = Some(now);
-                            verbose!("[tap] 1. Tipp spike={spike:.1} (prev={prev:.1})");
+                            verbose!("[tap] 1st tap spike={spike:.1} (prev={prev:.1})");
                         }
                     }
                 }
@@ -509,7 +509,7 @@ fn run_session_inner(
                             (recenter, drift_deg) = (Some(euler), 0.0);
                             (yaw, pitch, roll) = (0.0, 0.0, 0.0);
                             (raw_y, raw_p, raw_r) = (0.0, 0.0, 0.0);
-                            verbose!("[tap] recenter gesetzt ({waited:.3}s)");
+                            verbose!("[tap] recenter applied ({waited:.3}s)");
                         }
                         active_yaw_drift += 0.001 * (wy - active_yaw_drift);
                         thread_local! {
