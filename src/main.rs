@@ -130,20 +130,8 @@ struct Args {
     #[arg(long, default_value_t = false)]
     invert_roll: bool,
 
-    /// Yaw drift rate in degrees per second (measured at rest, e.g. -0.15
-    /// when yaw counts down). Subtracted over time since the last recenter.
-    #[arg(
-        long,
-        default_value_t = 0.0,
-        allow_hyphen_values = true,
-        value_name = "DEG_PER_SEC"
-    )]
-    yaw_drift: f64,
-
-    /// Measure yaw drift over N seconds at start and after tray Recenter
-    /// (keep glasses still during measurement; 0 disables).
-    #[arg(long, default_value_t = 0.0, value_name = "SECONDS")]
-    auto_yaw_drift: f64,
+    #[arg(long, default_value_t = 0.50, value_name = "SEC")]
+    double_tap_max: f64,
 
     /// Run without the GUI/tray (blocking CLI, Ctrl+C to exit). Use under
     /// WinRM/SSH or service contexts where no desktop session exists — a window
@@ -398,7 +386,7 @@ fn run_session_inner(
     // becomes the zero/neutral pose. Populated on the first sample, and
     // re-stashed whenever the GUI requests a recenter.
     let mut recenter: Option<[f32; 3]> = None;
-    let mut active_yaw_drift = args.yaw_drift;
+    let mut active_yaw_drift = 0.0_f64;
     let mut drift_deg = 0.0_f64;
     let mut last_tick = std::time::Instant::now();
     let mut old_rpy = [0.0_f64; 3];
@@ -462,13 +450,13 @@ fn run_session_inner(
             let mut pitch = -(euler[1] - off[1]);
             let mut roll = euler[0] - off[0];
 
-            if args.invert_yaw {
+            if !args.invert_yaw {
                 yaw = -yaw;
             }
             if args.invert_pitch {
                 pitch = -pitch;
             }
-            if args.invert_roll {
+            if !args.invert_roll {
                 roll = -roll;
             }
 
@@ -495,7 +483,7 @@ fn run_session_inner(
                 if prev < 15.0 && spike > 50.0 && cooled {
                     match knock_at.map(|t| now.duration_since(t).as_secs_f64()) {
                         Some(s) if s < 0.12 => {}
-                        Some(span) if span <= 0.50 => {
+                        Some(span) if span <= args.double_tap_max => {
                             let wait = std::time::Duration::from_millis(250);
                             settle_at = Some(now + wait);
                             knock_at = None;
