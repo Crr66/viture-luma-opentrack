@@ -515,12 +515,21 @@ fn run_session_inner(
                 if wp.abs() < 0.8 && wr.abs() < 0.8 && wy.abs() < 1.5 {
                     calm_s += dt;
                     if calm_s >= 0.5 {
-                        if settle_at.take().is_some() {
+                        let still_pr = wp.abs() < 0.25 && wr.abs() < 0.25;
+                        if still_pr && settle_at.take().is_some() {
                             (recenter, drift_deg) = (Some(euler), 0.0);
                             (yaw, pitch, roll) = (0.0, 0.0, 0.0);
                             (raw_y, raw_p, raw_r) = (0.0, 0.0, 0.0);
                         }
                         active_yaw_drift += 0.02 * (wy - active_yaw_drift);
+                        thread_local! {
+                            static LOGGED: std::cell::Cell<f64> =
+                                const { std::cell::Cell::new(0.0) };
+                        }
+                        if (active_yaw_drift - LOGGED.get()).abs() >= 0.005 {
+                            LOGGED.set(active_yaw_drift);
+                            eprintln!("[bias] drift={active_yaw_drift:+.4} deg/s");
+                        }
                     }
                 } else {
                     calm_s = 0.0;
