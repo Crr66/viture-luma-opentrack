@@ -43,9 +43,9 @@ that match the official Viture demo (`main.cpp`):
 
 | Channel | NWU (SDK) | Mapping | Opentrack out |
 |---------|-----------|---------|---------------|
-| yaw     | + = turn left | **negate** | + = left |
-| pitch   | + = look down | **negate** | + = up |
-| roll    | + = tilt right | **negate** | + = right |
+| yaw     | + = turn **left** | **negate** | + = right |
+| pitch   | + = look **down** | **negate** | + = up |
+| roll    | + = tilt **right** | **negate** | + = left |
 
 If a channel still comes out reversed in a particular game, override it with the matching
 `--invert-*` flag — no rebuild needed.
