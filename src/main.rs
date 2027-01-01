@@ -500,15 +500,15 @@ fn run_session_inner(
                             settle_at = Some(now + wait);
                             knock_at = None;
                             tap_cooldown = now;
-                            eprintln!("[tap] recenter ({span:.3}s) spike={spike:.1}");
+                            verbose!("[tap] recenter ({span:.3}s) spike={spike:.1}");
                         }
                         Some(s) if s <= 1.0 => {
                             knock_at = Some(now);
-                            eprintln!("[tap] zu spaet ({s:.3}s), spike={spike:.1}");
+                            verbose!("[tap] zu spaet ({s:.3}s), spike={spike:.1}");
                         }
                         _ => {
                             knock_at = Some(now);
-                            eprintln!("[tap] 1. Tipp spike={spike:.1} (prev={prev:.1})");
+                            verbose!("[tap] 1. Tipp spike={spike:.1} (prev={prev:.1})");
                         }
                     }
                 }
@@ -521,14 +521,14 @@ fn run_session_inner(
                             (yaw, pitch, roll) = (0.0, 0.0, 0.0);
                             (raw_y, raw_p, raw_r) = (0.0, 0.0, 0.0);
                         }
-                        active_yaw_drift += 0.02 * (wy - active_yaw_drift);
+                        active_yaw_drift += 0.001 * (wy - active_yaw_drift);
                         thread_local! {
                             static LOGGED: std::cell::Cell<f64> =
                                 const { std::cell::Cell::new(0.0) };
                         }
-                        if (active_yaw_drift - LOGGED.get()).abs() >= 0.005 {
+                        if (active_yaw_drift - LOGGED.get()).abs() >= 0.01 {
                             LOGGED.set(active_yaw_drift);
-                            eprintln!("[bias] drift={active_yaw_drift:+.4} deg/s");
+                            verbose!("[bias] drift={active_yaw_drift:+.4} deg/s");
                         }
                     }
                 } else {
