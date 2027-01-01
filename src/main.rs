@@ -502,7 +502,7 @@ fn run_session_inner(
                     }
                 }
                 if wp.abs() < 2.5 && wr.abs() < 2.5 && wy.abs() < 2.0 {
-                    calm_s += dt;
+                    calm_s = (calm_s + dt).min(3.0);
                     if calm_s >= 0.3 {
                         if let Some(t) = settle_at.take() {
                             let started = t - std::time::Duration::from_millis(250);
@@ -512,7 +512,12 @@ fn run_session_inner(
                             (raw_y, raw_p, raw_r) = (0.0, 0.0, 0.0);
                             verbose!("[tap] recenter applied ({waited:.3}s)");
                         }
-                        active_yaw_drift += 0.001 * (wy - active_yaw_drift);
+                        let gain = if calm_s >= 2.0 && wp.abs() < 0.3 && wr.abs() < 0.3 {
+                            0.01
+                        } else {
+                            0.001
+                        };
+                        active_yaw_drift += gain * (wy - active_yaw_drift);
                         thread_local! {
                             static LOGGED: std::cell::Cell<f64> =
                                 const { std::cell::Cell::new(0.0) };
