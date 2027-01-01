@@ -489,7 +489,9 @@ fn run_session_inner(
                     match prev_hit.map(|t| stamp.duration_since(t).as_secs_f64()) {
                         Some(gap) if gap < 0.20 => {}
                         Some(gap) if gap <= 0.50 => eprintln!("[tap] recenter ({gap:.3}s)"),
-                        Some(gap) if gap <= 1.0 => eprintln!("[tap] zu spaet ({gap:.3}s), 1. Tipp ({mag:.1})"),
+                        Some(gap) if gap <= 1.0 => {
+                            eprintln!("[tap] zu spaet ({gap:.3}s), 1. Tipp ({mag:.1})")
+                        }
                         _ => eprintln!("[tap] 1. Tipp ({mag:.1})"),
                     }
                 }
