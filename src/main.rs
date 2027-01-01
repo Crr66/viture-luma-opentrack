@@ -398,13 +398,14 @@ fn run_session_inner(
     // becomes the zero/neutral pose. Populated on the first sample, and
     // re-stashed whenever the GUI requests a recenter.
     let mut recenter: Option<[f32; 3]> = None;
-    let mut recenter_at = std::time::Instant::now();
     let mut active_yaw_drift = args.yaw_drift;
-    let mut measuring_yaw = false;
-    let mut calibrated_once = false;
-    let mut prev_yaw: f64 = 0.0;
-    let mut accum_deg: f64 = 0.0;
-    let mut valid_measurement = true;
+    let mut drift_deg = 0.0_f64;
+    let mut last_tick = std::time::Instant::now();
+    let mut old_rpy = [0.0_f64; 3];
+    let mut has_old = false;
+    let mut calm_s = 0.0_f64;
+    let mut knock_at: Option<std::time::Instant> = None;
+    let mut tap_cooldown = std::time::Instant::now();
 
     // Monotonic sample counter, used to throttle debug output (every Nth sample).
     let sample_n = AtomicU64::new(0);
@@ -435,13 +436,10 @@ fn run_session_inner(
             // Initialise recenter on first sample (or after a recenter request).
             if recenter.is_none() {
                 recenter = Some(euler);
-                recenter_at = std::time::Instant::now();
-                prev_yaw = 0.0;
-                if !calibrated_once && args.auto_yaw_drift > 0.0 {
-                    measuring_yaw = true;
-                    accum_deg = 0.0;
-                    valid_measurement = true;
-                }
+                drift_deg = 0.0;
+                calm_s = 0.0;
+                has_old = false;
+                knock_at = None;
             }
             let off = recenter.unwrap();
 
@@ -473,29 +471,49 @@ fn run_session_inner(
                 roll = -roll;
             }
 
-            let dt = recenter_at.elapsed().as_secs_f64();
-            let d = ((yaw as f64 - prev_yaw) + 180.0).rem_euclid(360.0) - 180.0;
-            prev_yaw = yaw as f64;
-            if measuring_yaw {
-                valid_measurement &= d.abs() <= 0.2;
-                accum_deg += d;
-            }
-            if measuring_yaw && dt >= args.auto_yaw_drift {
-                if valid_measurement {
-                    active_yaw_drift = accum_deg / dt;
+            let now = std::time::Instant::now();
+            let dt = now.duration_since(last_tick).as_secs_f64().clamp(0.001, 0.2);
+            last_tick = now;
+            let raw_y = yaw as f64;
+            let raw_p = pitch as f64;
+            let raw_r = roll as f64;
+            if has_old {
+                let wy = (((raw_y - old_rpy[0]) + 180.0).rem_euclid(360.0) - 180.0) / dt;
+                let wp = (raw_p - old_rpy[1]) / dt;
+                let wr = (raw_r - old_rpy[2]) / dt;
+                let jerk = wp.abs().max(wr.abs());
+                if jerk > 35.0 && now.duration_since(tap_cooldown).as_secs_f64() > 1.5 {
+                    if let Some(t0) = knock_at {
+                        let gap = now.duration_since(t0).as_secs_f64();
+                        if (0.15..=0.50).contains(&gap) {
+                            recenter = Some(euler);
+                            drift_deg = 0.0;
+                            calm_s = 0.0;
+                            knock_at = None;
+                            tap_cooldown = now;
+                            yaw = 0.0;
+                            pitch = 0.0;
+                            roll = 0.0;
+                        } else if gap > 0.50 {
+                            knock_at = Some(now);
+                        }
+                    } else {
+                        knock_at = Some(now);
+                    }
                 }
-                measuring_yaw = false;
-                calibrated_once = true;
-                recenter = Some(euler);
-                recenter_at = std::time::Instant::now();
-                yaw = 0.0;
+                if wp.abs() < 0.8 && wr.abs() < 0.8 && wy.abs() < 1.5 {
+                    calm_s += dt;
+                    if calm_s >= 0.5 {
+                        active_yaw_drift += 0.02 * (wy - active_yaw_drift);
+                    }
+                } else {
+                    calm_s = 0.0;
+                }
             }
-
-            let adj = ((yaw as f64 - active_yaw_drift * recenter_at.elapsed().as_secs_f64())
-                + 180.0)
-                .rem_euclid(360.0)
-                - 180.0;
-            yaw = adj as f32;
+            old_rpy = [raw_y, raw_p, raw_r];
+            has_old = true;
+            drift_deg += active_yaw_drift * dt;
+            yaw = (((yaw as f64 - drift_deg) + 180.0).rem_euclid(360.0) - 180.0) as f32;
 
             // Opentrack Axis order: [TX, TY, TZ, Yaw, Pitch, Roll]. 3DOF → zeros.
             let pose: [f64; 6] = [0.0, 0.0, 0.0, yaw as f64, pitch as f64, roll as f64];
