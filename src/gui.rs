@@ -32,9 +32,9 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 // --- Constants --------------------------------------------------------------
 
 /// Null-terminated UTF-16 window class name.
-const CLASS_NAME: &[u16] = &utf16("VitureProOpentrackClass");
+const CLASS_NAME: &[u16] = &utf16("VitureLumaOpentrackClass");
 /// Null-terminated UTF-16 window title.
-const WINDOW_TITLE: &[u16] = &utf16("Viture Pro Opentrack");
+const WINDOW_TITLE: &[u16] = &utf16("Viture Luma Opentrack");
 const TIMER_ID: usize = 1;
 const TIMER_MS: u32 = 500; // pose refresh interval
 
@@ -219,7 +219,7 @@ fn run_message_loop() {
         // Create the tray icon (must be on the message-pump thread).
         let _tray = tray_icon::TrayIconBuilder::new()
             .with_menu(Box::new(menu))
-            .with_tooltip("Viture Pro Opentrack")
+            .with_tooltip("Viture Luma Opentrack")
             .with_icon(make_icon())
             .build();
 
