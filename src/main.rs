@@ -493,7 +493,7 @@ fn run_session_inner(
                 let cooled = now.duration_since(tap_cooldown).as_secs_f64() > 1.5;
                 if prev < 15.0 && spike > 50.0 && cooled {
                     match knock_at.map(|t| now.duration_since(t).as_secs_f64()) {
-                        Some(s) if s < 0.20 => {}
+                        Some(s) if s < 0.12 => {}
                         Some(s) if s <= 0.50 => {
                             (recenter, drift_deg, calm_s) = (Some(euler), 0.0, 0.0);
                             (knock_at, tap_cooldown) = (None, now);
