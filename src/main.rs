@@ -472,7 +472,10 @@ fn run_session_inner(
             }
 
             let now = std::time::Instant::now();
-            let dt = now.duration_since(last_tick).as_secs_f64().clamp(0.001, 0.2);
+            let dt = now
+                .duration_since(last_tick)
+                .as_secs_f64()
+                .clamp(0.001, 0.2);
             last_tick = now;
             let raw_y = yaw as f64;
             let raw_p = pitch as f64;
