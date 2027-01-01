@@ -473,16 +473,6 @@ fn run_session_inner(
                 let wy = (((raw_y - old_rpy[0]) + 180.0).rem_euclid(360.0) - 180.0) / dt;
                 let wp = (raw_p - old_rpy[1]) / dt;
                 let wr = (raw_r - old_rpy[2]) / dt;
-
-                if settle_at.is_some() {
-                    verbose!(
-                        "[calm] wp={:.2} wr={:.2} wy={:.2} calm={calm_s:.2}s",
-                        wp.abs(),
-                        wr.abs(),
-                        wy.abs()
-                    );
-                }
-
                 let jerk = wp.abs().max(wr.abs());
                 thread_local! {
                     static PREV_V: std::cell::Cell<f64> = const { std::cell::Cell::new(0.0) };
@@ -513,10 +503,13 @@ fn run_session_inner(
                 if wp.abs() < 2.5 && wr.abs() < 2.5 && wy.abs() < 2.0 {
                     calm_s += dt;
                     if calm_s >= 0.3 {
-                        if settle_at.take().is_some() {
+                        if let Some(t) = settle_at.take() {
+                            let started = t - std::time::Duration::from_millis(250);
+                            let waited = now.duration_since(started).as_secs_f64();
                             (recenter, drift_deg) = (Some(euler), 0.0);
                             (yaw, pitch, roll) = (0.0, 0.0, 0.0);
                             (raw_y, raw_p, raw_r) = (0.0, 0.0, 0.0);
+                            verbose!("[tap] recenter gesetzt ({waited:.3}s)");
                         }
                         active_yaw_drift += 0.001 * (wy - active_yaw_drift);
                         thread_local! {
