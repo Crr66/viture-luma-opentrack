@@ -529,7 +529,7 @@ fn run_session_inner(
                         }
                     }
                 } else {
-                    calm_s = 0.0;
+                    calm_s = (calm_s - dt).max(0.0);
                 }
             }
             old_rpy = [raw_y, raw_p, raw_r];
