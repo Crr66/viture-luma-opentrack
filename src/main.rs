@@ -406,6 +406,7 @@ fn run_session_inner(
     let mut calm_s = 0.0_f64;
     let mut knock_at: Option<std::time::Instant> = None;
     let mut tap_cooldown = std::time::Instant::now();
+    let mut settle_at: Option<std::time::Instant> = None;
 
     // Monotonic sample counter, used to throttle debug output (every Nth sample).
     let sample_n = AtomicU64::new(0);
@@ -471,6 +472,17 @@ fn run_session_inner(
                 roll = -roll;
             }
 
+            if settle_at.is_some_and(|t| std::time::Instant::now() >= t) {
+                settle_at = None;
+                recenter = Some(euler);
+                drift_deg = 0.0;
+                calm_s = 0.0;
+                has_old = false;
+                yaw = 0.0;
+                pitch = 0.0;
+                roll = 0.0;
+            }
+
             let now = std::time::Instant::now();
             let dt = now
                 .duration_since(last_tick)
@@ -494,11 +506,12 @@ fn run_session_inner(
                 if prev < 15.0 && spike > 50.0 && cooled {
                     match knock_at.map(|t| now.duration_since(t).as_secs_f64()) {
                         Some(s) if s < 0.12 => {}
-                        Some(s) if s <= 0.50 => {
-                            (recenter, drift_deg, calm_s) = (Some(euler), 0.0, 0.0);
-                            (knock_at, tap_cooldown) = (None, now);
-                            (yaw, pitch, roll) = (0.0, 0.0, 0.0);
-                            eprintln!("[tap] recenter ({s:.3}s) spike={spike:.1}");
+                        Some(span) if span <= 0.50 => {
+                            let wait = std::time::Duration::from_millis(250);
+                            settle_at = Some(now + wait);
+                            knock_at = None;
+                            tap_cooldown = now;
+                            eprintln!("[tap] recenter ({span:.3}s) spike={spike:.1}");
                         }
                         Some(s) if s <= 1.0 => {
                             knock_at = Some(now);
