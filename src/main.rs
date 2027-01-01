@@ -485,22 +485,26 @@ fn run_session_inner(
                 let wp = (raw_p - old_rpy[1]) / dt;
                 let wr = (raw_r - old_rpy[2]) / dt;
                 let jerk = wp.abs().max(wr.abs());
-                if jerk > 120.0 && now.duration_since(tap_cooldown).as_secs_f64() > 1.5 {
+                thread_local! {
+                    static PREV_V: std::cell::Cell<f64> = const { std::cell::Cell::new(0.0) };
+                }
+                let spike = (jerk - PREV_V.replace(jerk)).abs();
+                if spike > 45.0 && now.duration_since(tap_cooldown).as_secs_f64() > 1.5 {
                     match knock_at.map(|t| now.duration_since(t).as_secs_f64()) {
                         Some(s) if s < 0.20 => {}
                         Some(s) if s <= 0.50 => {
                             (recenter, drift_deg, calm_s) = (Some(euler), 0.0, 0.0);
                             (knock_at, tap_cooldown) = (None, now);
                             (yaw, pitch, roll) = (0.0, 0.0, 0.0);
-                            eprintln!("[tap] recenter ({s:.3}s)");
+                            eprintln!("[tap] recenter ({s:.3}s) spike={spike:.1}");
                         }
                         Some(s) if s <= 1.0 => {
                             knock_at = Some(now);
-                            eprintln!("[tap] zu spaet ({s:.3}s), 1. Tipp ({jerk:.1})");
+                            eprintln!("[tap] zu spaet ({s:.3}s), spike={spike:.1}");
                         }
                         _ => {
                             knock_at = Some(now);
-                            eprintln!("[tap] 1. Tipp ({jerk:.1})");
+                            eprintln!("[tap] 1. Tipp spike={spike:.1} (jerk={jerk:.1})");
                         }
                     }
                 }
