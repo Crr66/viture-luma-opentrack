@@ -84,7 +84,7 @@ pub(crate) static STATUS: Mutex<StatusState> = Mutex::new(StatusState {
 /// Command-line options.
 #[derive(Parser, Debug)]
 #[command(
-    name = "viture-pro-opentrack",
+    name = "viture-luma-opentrack",
     version,
     about = "Feed 3DOF head orientation from Viture Pro XR glasses to Opentrack over UDP"
 )]
@@ -446,17 +446,17 @@ fn run_session_inner(
             //   - NWU pitch: positive = look DOWN → Opentrack pitch positive = up,
             //     so we NEGATE pitch (matches the official demo, main.cpp line ~651).
             //   - roll kept as-is; flip if needed via --invert-roll.
-            let mut yaw = euler[2] - off[2];
+            let mut yaw = -(euler[2] - off[2]);
             let mut pitch = -(euler[1] - off[1]);
-            let mut roll = euler[0] - off[0];
+            let mut roll = -(euler[0] - off[0]);
 
-            if !args.invert_yaw {
+            if args.invert_yaw {
                 yaw = -yaw;
             }
             if args.invert_pitch {
                 pitch = -pitch;
             }
-            if !args.invert_roll {
+            if args.invert_roll {
                 roll = -roll;
             }
 
