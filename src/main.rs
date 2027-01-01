@@ -488,6 +488,7 @@ fn run_session_inner(
                             settle_at = Some(now + wait);
                             knock_at = None;
                             tap_cooldown = now;
+                            calm_s = 0.0;
                             verbose!("[tap] recenter detected ({span:.3}s) spike={spike:.1}");
                         }
                         Some(s) if s <= 1.0 => {
