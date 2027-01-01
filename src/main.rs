@@ -485,10 +485,15 @@ fn run_session_inner(
                 let wp = (raw_p - old_rpy[1]) / dt;
                 let wr = (raw_r - old_rpy[2]) / dt;
                 let jerk = wp.abs().max(wr.abs());
+                if jerk > 15.0 {
+                    eprintln!("\n[tap] jerk={jerk:.1} deg/s");
+                }
                 if jerk > 35.0 && now.duration_since(tap_cooldown).as_secs_f64() > 1.5 {
                     if let Some(t0) = knock_at {
                         let gap = now.duration_since(t0).as_secs_f64();
+                        eprintln!("[tap] 2. Impuls: gap={gap:.3}s (Ziel 0.150..0.500s)");
                         if (0.15..=0.50).contains(&gap) {
+                            eprintln!("[tap] -> RECENTER ausgeloest");
                             recenter = Some(euler);
                             drift_deg = 0.0;
                             calm_s = 0.0;
@@ -501,6 +506,7 @@ fn run_session_inner(
                             knock_at = Some(now);
                         }
                     } else {
+                        eprintln!("[tap] 1. Impuls gespeichert");
                         knock_at = Some(now);
                     }
                 }
