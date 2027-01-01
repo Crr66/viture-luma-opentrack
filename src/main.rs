@@ -400,7 +400,11 @@ fn run_session_inner(
     let mut recenter: Option<[f32; 3]> = None;
     let mut recenter_at = std::time::Instant::now();
     let mut active_yaw_drift = args.yaw_drift;
-    let mut measuring_yaw = args.auto_yaw_drift > 0.0;
+    let mut measuring_yaw = false;
+    let mut calibrated_once = false;
+    let mut prev_yaw: f64 = 0.0;
+    let mut accum_deg: f64 = 0.0;
+    let mut valid_measurement = true;
 
     // Monotonic sample counter, used to throttle debug output (every Nth sample).
     let sample_n = AtomicU64::new(0);
@@ -432,13 +436,11 @@ fn run_session_inner(
             if recenter.is_none() {
                 recenter = Some(euler);
                 recenter_at = std::time::Instant::now();
-                measuring_yaw = args.auto_yaw_drift > 0.0;
-                if measuring_yaw {
-                    active_yaw_drift = 0.0;
-                    verbose!(
-                        "auto-yaw-drift: keep glasses still for {:.1}s…",
-                        args.auto_yaw_drift
-                    );
+                prev_yaw = 0.0;
+                if !calibrated_once && args.auto_yaw_drift > 0.0 {
+                    measuring_yaw = true;
+                    accum_deg = 0.0;
+                    valid_measurement = true;
                 }
             }
             let off = recenter.unwrap();
@@ -471,21 +473,29 @@ fn run_session_inner(
                 roll = -roll;
             }
 
-            let span = recenter_at.elapsed().as_secs_f64();
-            if measuring_yaw && span >= args.auto_yaw_drift {
-                let delta = ((yaw as f64) + 180.0).rem_euclid(360.0) - 180.0;
-                active_yaw_drift = delta / span;
+            let dt = recenter_at.elapsed().as_secs_f64();
+            let d = ((yaw as f64 - prev_yaw) + 180.0).rem_euclid(360.0) - 180.0;
+            prev_yaw = yaw as f64;
+            if measuring_yaw {
+                valid_measurement &= d.abs() <= 0.2;
+                accum_deg += d;
+            }
+            if measuring_yaw && dt >= args.auto_yaw_drift {
+                if valid_measurement {
+                    active_yaw_drift = accum_deg / dt;
+                }
+                measuring_yaw = false;
+                calibrated_once = true;
                 recenter = Some(euler);
                 recenter_at = std::time::Instant::now();
-                measuring_yaw = false;
                 yaw = 0.0;
-                verbose!("auto-yaw-drift: measured {:+.4} deg/s", active_yaw_drift);
             }
-            let corr = ((yaw as f64 - active_yaw_drift * recenter_at.elapsed().as_secs_f64())
+
+            let adj = ((yaw as f64 - active_yaw_drift * recenter_at.elapsed().as_secs_f64())
                 + 180.0)
                 .rem_euclid(360.0)
                 - 180.0;
-            yaw = corr as f32;
+            yaw = adj as f32;
 
             // Opentrack Axis order: [TX, TY, TZ, Yaw, Pitch, Roll]. 3DOF → zeros.
             let pose: [f64; 6] = [0.0, 0.0, 0.0, yaw as f64, pitch as f64, roll as f64];
