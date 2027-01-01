@@ -472,26 +472,15 @@ fn run_session_inner(
                 roll = -roll;
             }
 
-            if settle_at.is_some_and(|t| std::time::Instant::now() >= t) {
-                settle_at = None;
-                recenter = Some(euler);
-                drift_deg = 0.0;
-                calm_s = 0.0;
-                has_old = false;
-                yaw = 0.0;
-                pitch = 0.0;
-                roll = 0.0;
-            }
-
             let now = std::time::Instant::now();
             let dt = now
                 .duration_since(last_tick)
                 .as_secs_f64()
                 .clamp(0.001, 0.2);
             last_tick = now;
-            let raw_y = yaw as f64;
-            let raw_p = pitch as f64;
-            let raw_r = roll as f64;
+            let mut raw_y = yaw as f64;
+            let mut raw_p = pitch as f64;
+            let mut raw_r = roll as f64;
             if has_old {
                 let wy = (((raw_y - old_rpy[0]) + 180.0).rem_euclid(360.0) - 180.0) / dt;
                 let wp = (raw_p - old_rpy[1]) / dt;
@@ -526,6 +515,11 @@ fn run_session_inner(
                 if wp.abs() < 0.8 && wr.abs() < 0.8 && wy.abs() < 1.5 {
                     calm_s += dt;
                     if calm_s >= 0.5 {
+                        if settle_at.take().is_some() {
+                            (recenter, drift_deg) = (Some(euler), 0.0);
+                            (yaw, pitch, roll) = (0.0, 0.0, 0.0);
+                            (raw_y, raw_p, raw_r) = (0.0, 0.0, 0.0);
+                        }
                         active_yaw_drift += 0.02 * (wy - active_yaw_drift);
                     }
                 } else {
