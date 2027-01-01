@@ -56,5 +56,5 @@ jobs:
       - name: Upload executable
         uses: actions/upload-artifact@v7
         with:
-          name: viture-pro-opentrack
-          path: target/release/viture-pro-opentrack.exe
+          name: viture-luma-opentrack
+          path: target/release/viture-luma-opentrack.exe
