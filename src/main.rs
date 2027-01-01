@@ -503,8 +503,7 @@ fn run_session_inner(
                 if wp.abs() < 0.8 && wr.abs() < 0.8 && wy.abs() < 1.5 {
                     calm_s += dt;
                     if calm_s >= 0.5 {
-                        let still_pr = wp.abs() < 0.25 && wr.abs() < 0.25;
-                        if still_pr && settle_at.take().is_some() {
+                        if settle_at.take().is_some() {
                             (recenter, drift_deg) = (Some(euler), 0.0);
                             (yaw, pitch, roll) = (0.0, 0.0, 0.0);
                             (raw_y, raw_p, raw_r) = (0.0, 0.0, 0.0);
