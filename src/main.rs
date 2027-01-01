@@ -382,7 +382,7 @@ fn run_session_inner(
             viture_sdk::err_str(rc)
         ));
     }
-    verbose!("IMU streaming (POSE mode, 250 Hz). Pose → udp://{dest}");
+    verbose!("IMU streaming (POSE mode, 120 Hz). Pose → udp://{dest}");
 
     // Reset any stale pose.
     *POSE.lock().unwrap() = None;
@@ -485,23 +485,22 @@ fn run_session_inner(
                 let wp = (raw_p - old_rpy[1]) / dt;
                 let wr = (raw_r - old_rpy[2]) / dt;
                 let jerk = wp.abs().max(wr.abs());
-                if jerk > 120.0 && now.duration_since(tap_cooldown).as_secs_f64() > 1.5 {
+                if jerk > 135.0 && now.duration_since(tap_cooldown).as_secs_f64() > 1.5 {
                     match knock_at.map(|t| now.duration_since(t).as_secs_f64()) {
-                        Some(d) if d < 0.15 => {}
-                        Some(d) if d <= 0.50 => {
-                            recenter = Some(euler);
-                            drift_deg = 0.0;
-                            calm_s = 0.0;
-                            knock_at = None;
-                            tap_cooldown = now;
-                            yaw = 0.0;
-                            pitch = 0.0;
-                            roll = 0.0;
-                            eprintln!("[tap] recenter ({d:.3}s)");
+                        Some(s) if s < 0.17 => {}
+                        Some(s) if s <= 0.65 => {
+                            (recenter, drift_deg, calm_s) = (Some(euler), 0.0, 0.0);
+                            (knock_at, tap_cooldown) = (None, now);
+                            (yaw, pitch, roll) = (0.0, 0.0, 0.0);
+                            eprintln!("[tap] ok ({s:.3}s)");
                         }
-                        _ => {
+                        Some(s) => {
                             knock_at = Some(now);
-                            eprintln!("[tap] 1. Tipp ({jerk:.1})");
+                            eprintln!("[tap] zu spaet ({s:.3}s), neu ({jerk:.1})");
+                        }
+                        None => {
+                            knock_at = Some(now);
+                            eprintln!("[tap] start ({jerk:.1})");
                         }
                     }
                 }
