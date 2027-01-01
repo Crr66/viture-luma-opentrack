@@ -382,7 +382,7 @@ fn run_session_inner(
             viture_sdk::err_str(rc)
         ));
     }
-    verbose!("IMU streaming (POSE mode, 500 Hz). Pose → udp://{dest}");
+    verbose!("IMU streaming (POSE mode, 250 Hz). Pose → udp://{dest}");
 
     // Reset any stale pose.
     *POSE.lock().unwrap() = None;
@@ -485,7 +485,7 @@ fn run_session_inner(
                 let wp = (raw_p - old_rpy[1]) / dt;
                 let wr = (raw_r - old_rpy[2]) / dt;
                 let jerk = wp.abs().max(wr.abs());
-                if jerk > 55.0 && now.duration_since(tap_cooldown).as_secs_f64() > 1.5 {
+                if jerk > 120.0 && now.duration_since(tap_cooldown).as_secs_f64() > 1.5 {
                     match knock_at.map(|t| now.duration_since(t).as_secs_f64()) {
                         Some(d) if d < 0.15 => {}
                         Some(d) if d <= 0.50 => {
