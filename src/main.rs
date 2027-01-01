@@ -510,9 +510,9 @@ fn run_session_inner(
                         }
                     }
                 }
-                if wp.abs() < 0.8 && wr.abs() < 0.8 && wy.abs() < 1.5 {
+                if wp.abs() < 2.5 && wr.abs() < 2.5 && wy.abs() < 2.0 {
                     calm_s += dt;
-                    if calm_s >= 0.5 {
+                    if calm_s >= 0.3 {
                         if settle_at.take().is_some() {
                             (recenter, drift_deg) = (Some(euler), 0.0);
                             (yaw, pitch, roll) = (0.0, 0.0, 0.0);
